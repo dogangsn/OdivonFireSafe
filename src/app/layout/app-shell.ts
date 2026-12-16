@@ -2,6 +2,8 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthStore } from '../core/auth/auth-store';
+import { PartnerClaim } from '../core/partner/partner-claim';
+import { partnerClaimNotice } from '../core/partner/partner-code';
 import { I18nStore, SupportedLang, TranslatePipe } from '../core/i18n/i18n';
 import { PRODUCT_NAVIGATION } from '../domain/domain-navigation';
 import { PRODUCT } from '../domain/product-manifest';
@@ -202,7 +204,26 @@ const nav = (key: string): MenuItem => {
             </button>
           </div>
         </header>
-        <main id="main" class="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-8"><router-outlet /></main>
+        <main id="main" class="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-8">
+          @if (partnerNotice(); as notice) {
+            <div
+              role="status"
+              class="mb-4 flex items-start gap-3 rounded-xl border p-3 text-sm"
+              [class]="
+                notice.ok
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200'
+                  : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200'
+              "
+            >
+              <span class="material-symbols-rounded !text-[20px]" aria-hidden="true">handshake</span>
+              <span class="flex-1"><strong>{{ notice.title }}</strong> · {{ notice.text }}</span>
+              <button type="button" class="odv-icon-btn -my-1" aria-label="Kapat" (click)="partnerNotice.set(null)">
+                <span class="material-symbols-rounded !text-[18px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+          }
+          <router-outlet />
+        </main>
       </div>
 
       @if (paletteOpen()) {
@@ -333,9 +354,18 @@ export class AppShell {
     return session?.membershipStatus === 'trial' ? session.trialEndsAt : null;
   });
 
+  /** Satış ortağı kodu sonucu (ilk girişte bir kez). */
+  readonly partnerNotice = signal<{ ok: boolean; title: string; text: string } | null>(null);
   constructor() {
     document.documentElement.classList.toggle('dark', this.dark());
     this.i18n.setLanguage(this.i18n.currentLang());
+    // Yeni işletmenin ilk girişi: kayıtta ya da bağlantıyla gelen satış ortağı kodunu MainAPI'ye bildir.
+    void inject(PartnerClaim)
+      .run()
+      .then((result) => {
+        const notice = partnerClaimNotice(result, this.i18n.currentLang());
+        if (notice) this.partnerNotice.set({ ok: result.status === 'claimed', ...notice });
+      });
   }
   onKeydown(event: KeyboardEvent) {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {

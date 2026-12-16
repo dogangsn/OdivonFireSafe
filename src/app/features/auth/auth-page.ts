@@ -10,6 +10,7 @@ import {
 } from '@angular/forms/signals';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthStore } from '../../core/auth/auth-store';
+import { pendingPartner, setPartnerCodeFromForm } from '../../core/partner/partner-code';
 import { TranslatePipe } from '../../core/i18n/i18n';
 import { PRODUCT } from '../../domain/product-manifest';
 
@@ -156,6 +157,23 @@ import { PRODUCT } from '../../domain/product-manifest';
               </div>
             }
             @if (isRegister) {
+              <label class="block"
+                ><span class="mb-1.5 block text-xs font-bold"
+                  >Satış ortağı kodu <span class="font-normal text-slate-500">(isteğe bağlı)</span></span
+                ><input
+                  class="odv-input uppercase"
+                  name="partnerCode"
+                  autocomplete="off"
+                  maxlength="16"
+                  placeholder="Örn. PK7M2QXA"
+                  aria-describedby="partner-code-hint"
+                  [value]="partnerCode()"
+                  (change)="setPartnerCode($any($event.target).value)"
+                />
+                <span id="partner-code-hint" class="mt-1 block text-xs text-slate-500"
+                  >Sizi bir Odivon satış ortağı yönlendirdiyse kodunu yazın.</span
+                ></label
+              >
               <label
                 class="flex items-start gap-3 rounded-xl bg-slate-100 p-3 text-xs leading-5 dark:bg-slate-800"
               >
@@ -204,6 +222,11 @@ export class AuthPage {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly consent = signal(false);
+  /** Satış ortağı kodu: odivon.com bağlantısından gelir ya da burada yazılır (isteğe bağlı). */
+  readonly partnerCode = signal(pendingPartner()?.code ?? '');
+  setPartnerCode(value: string): void {
+    this.partnerCode.set(setPartnerCodeFromForm(value));
+  }
   readonly model = signal({ name: '', company: '', email: '', password: '' });
   readonly authForm = form(this.model, (p) => {
     if (this.isRegister) required(p.name);

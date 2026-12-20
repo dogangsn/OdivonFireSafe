@@ -3,6 +3,7 @@ import { FormField, form, minLength, required, submit } from '@angular/forms/sig
 import { RouterLink } from '@angular/router';
 import Swal from 'sweetalert2';
 import { AuthStore } from '../../core/auth/auth-store';
+import { VersionStore } from '../../core/version/version-store';
 import { PageHeader } from '../../shared/ui/page-header';
 import { SlideOver } from '../../shared/ui/slide-over';
 import { RoleOption, SettingsApi, TenantUser } from './settings.api';
@@ -37,7 +38,20 @@ import { RoleOption, SettingsApi, TenantUser } from './settings.api';
               <span class="block text-xs text-slate-500">Üyelik durumu</span
               ><span class="odv-badge-success">{{ auth.session()?.membershipStatus }}</span>
             </div>
-            <a routerLink="/billing" class="odv-btn-soft inline-flex">Abonelik ve ödeme</a>
+            <div>
+              <span class="block text-xs text-slate-500">Uygulama sürümü</span>
+              <div class="mt-1 flex items-center gap-2">
+                <strong class="font-mono text-xs">v{{ version.current.version }}</strong>
+                <span class="text-[11px] text-slate-400">({{ version.current.commit }})</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <a routerLink="/billing" class="odv-btn-soft inline-flex">Abonelik ve ödeme</a>
+              <button type="button" class="odv-btn-ghost" (click)="version.openModal()">
+                <span class="material-symbols-rounded !text-base" aria-hidden="true">system_update</span>
+                Sürüm bilgisi
+              </button>
+            </div>
           </div>
         </article>
         <article class="odv-card p-6">
@@ -186,6 +200,7 @@ import { RoleOption, SettingsApi, TenantUser } from './settings.api';
 })
 export class SettingsPage {
   readonly auth = inject(AuthStore);
+  readonly version = inject(VersionStore);
   readonly canManage = ['owner', 'admin'].includes(this.auth.session()?.role ?? '');
   readonly users = signal<TenantUser[]>([]);
   readonly roles = signal<RoleOption[]>([]);

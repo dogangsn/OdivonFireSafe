@@ -5,6 +5,7 @@ import { AuthStore } from '../core/auth/auth-store';
 import { PartnerClaim } from '../core/partner/partner-claim';
 import { partnerClaimNotice } from '../core/partner/partner-code';
 import { I18nStore, SupportedLang, TranslatePipe } from '../core/i18n/i18n';
+import { VersionStore } from '../core/version/version-store';
 import { PRODUCT_NAVIGATION } from '../domain/domain-navigation';
 import { PRODUCT } from '../domain/product-manifest';
 
@@ -146,6 +147,26 @@ const nav = (key: string): MenuItem => {
               <span class="material-symbols-rounded directional-icon">logout</span>
             </button>
           </div>
+          <button
+            type="button"
+            (click)="version.openModal()"
+            class="mt-3 flex w-full items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2 text-[11px] font-semibold text-slate-500 transition-colors hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400 dark:hover:border-indigo-700 dark:hover:text-indigo-300"
+          >
+            <span class="inline-flex items-center gap-1.5">
+              <span
+                class="size-2 rounded-full"
+                [class]="
+                  version.updateRequired()
+                    ? 'animate-pulse bg-rose-500'
+                    : 'bg-emerald-500'
+                "
+              ></span>
+              <span>v{{ version.current.version }}</span>
+            </span>
+            <span class="font-mono text-[10px] opacity-80">
+              {{ version.updateRequired() ? 'Güncelleme var' : version.current.commit }}
+            </span>
+          </button>
         </div>
       </aside>
 
@@ -294,6 +315,7 @@ export class AppShell {
   readonly product = PRODUCT;
   readonly auth = inject(AuthStore);
   readonly i18n = inject(I18nStore);
+  readonly version = inject(VersionStore);
   private readonly router = inject(Router);
   readonly mobileOpen = signal(false);
   readonly paletteOpen = signal(false);

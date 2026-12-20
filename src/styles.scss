@@ -37,6 +37,6 @@ body { background: radial-gradient(circle at 82% -10%, rgb(99 102 241 / .08), tr
 .rtl .directional-icon { transform: scaleX(-1); }
 
 .odv-swal-popup { border-radius: 1rem !important; font-family: "Plus Jakarta Sans", sans-serif !important; }
-.odv-swal-confirm { border-radius: .75rem !important; background: #4f46e5 !important; }
-.odv-swal-danger { border-radius: .75rem !important; background: #dc2626 !important; }
-.odv-swal-cancel { border-radius: .75rem !important; background: #e2e8f0 !important; color: #334155 !important; }
+.odv-swal-confirm, .odivon-btn-primary { border-radius: .75rem !important; background: linear-gradient(135deg, #6366f1, #9333ea) !important; color: #fff !important; font-weight: 700 !important; padding: .65rem 1.25rem !important; }
+.odv-swal-danger, .odivon-btn-danger { border-radius: .75rem !important; background: #dc2626 !important; color: #fff !important; font-weight: 700 !important; padding: .65rem 1.25rem !important; }
+.odv-swal-cancel, .odivon-btn-cancel { border-radius: .75rem !important; background: #e2e8f0 !important; color: #334155 !important; font-weight: 700 !important; padding: .65rem 1.25rem !important; }

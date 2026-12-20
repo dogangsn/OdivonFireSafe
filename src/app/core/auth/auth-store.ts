@@ -23,14 +23,18 @@ export class AuthStore {
   readonly session = signal<AppSession | null>(this.restore());
   readonly isAuthenticated = computed(() => this.session() !== null);
   private hydration?: Promise<AppSession | null>;
-  async signIn(email: string, password: string) {
+  async signIn(email: string, password: string): Promise<AppSession> {
     const user = await this.identity.signIn(email, password);
-    this.persist(this.toSession(await this.api.me(), user.displayName || email.split('@')[0]));
+    const session = this.toSession(await this.api.me(), user.displayName || email.split('@')[0]);
+    this.persist(session);
+    return session;
   }
-  async register(name: string, company: string, email: string, password: string) {
+  async register(name: string, company: string, email: string, password: string): Promise<AppSession> {
     await this.api.register({ name, company, email, password });
     const user = await this.identity.signIn(email, password);
-    this.persist(this.toSession(await this.api.me(), user.displayName || name));
+    const session = this.toSession(await this.api.me(), user.displayName || name);
+    this.persist(session);
+    return session;
   }
   ensureSession() {
     return (this.hydration ??= this.hydrate());

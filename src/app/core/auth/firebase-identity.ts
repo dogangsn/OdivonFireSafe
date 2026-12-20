@@ -37,6 +37,8 @@ export class FirebaseIdentity {
     this.auth = getAuth(this.app);
     await setPersistence(this.auth, browserLocalPersistence);
     onAuthStateChanged(this.auth, (user) => this.user.set(user));
+    await this.auth.authStateReady();
+    this.user.set(this.auth.currentUser);
     if (environment.appCheckSiteKey) {
       this.appCheck = initializeAppCheck(this.app, {
         provider: new ReCaptchaEnterpriseProvider(environment.appCheckSiteKey),

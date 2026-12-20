@@ -1,2 +1,20 @@
 User-agent: *
-Disallow: /
+Allow: /
+Allow: /login
+Allow: /register
+Allow: /legal/
+Disallow: /overview
+Disallow: /equipment
+Disallow: /periodic-checks
+Disallow: /nonconformities
+Disallow: /emergency-plans
+Disallow: /reports
+Disallow: /activity
+Disallow: /settings
+Disallow: /billing
+Disallow: /onboarding
+Disallow: /verify-email
+Disallow: /subscription-required
+Disallow: /subscription-result
+
+Sitemap: https://firesafe.odivon.com/sitemap.xml

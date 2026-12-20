@@ -217,7 +217,7 @@ export class SettingsPage {
     required(p.displayName);
     required(p.email);
     required(p.password);
-    minLength(p.password, 10);
+    minLength(p.password, 8);
     required(p.roleId);
   });
   private readonly api = inject(SettingsApi);

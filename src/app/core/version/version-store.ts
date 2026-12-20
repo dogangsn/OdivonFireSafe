@@ -1,5 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { BUILD_INFO, BuildInfo } from './build-info';
 
 export interface RemoteVersion {
@@ -10,11 +12,16 @@ export interface RemoteVersion {
   releaseNotes?: string[];
 }
 
+const POLL_INTERVAL_MS = 60_000;
+const EVENT_THROTTLE_MS = 10_000;
+
 @Injectable({ providedIn: 'root' })
 export class VersionStore {
   private readonly document = inject(DOCUMENT);
+  private readonly router = inject(Router, { optional: true });
   private timer: number | undefined;
-  private visibilityListenerAttached = false;
+  private listenersAttached = false;
+  private lastFetchStartedAt = 0;
 
   readonly current: BuildInfo = BUILD_INFO;
   readonly remote = signal<RemoteVersion | null>(null);
@@ -26,13 +33,18 @@ export class VersionStore {
 
   start(): void {
     if (this.timer) return;
-    void this.check();
-    this.timer = window.setInterval(() => void this.check(), 300_000);
-    if (!this.visibilityListenerAttached) {
-      this.visibilityListenerAttached = true;
+    void this.check(true);
+    this.timer = window.setInterval(() => void this.check(true), POLL_INTERVAL_MS);
+    if (!this.listenersAttached) {
+      this.listenersAttached = true;
       this.document.addEventListener('visibilitychange', () => {
         if (this.document.visibilityState === 'visible') void this.check();
       });
+      window.addEventListener('focus', () => void this.check());
+      window.addEventListener('online', () => void this.check(true));
+      this.router?.events
+        .pipe(filter((event) => event instanceof NavigationEnd))
+        .subscribe(() => void this.check());
       window.addEventListener('beforeunload', () => this.stop(), { once: true });
     }
   }
@@ -44,18 +56,28 @@ export class VersionStore {
     }
   }
 
-  async check(): Promise<void> {
+  async check(force = false): Promise<void> {
     if (this.checking()) return;
+    const now = Date.now();
+    if (!force && now - this.lastFetchStartedAt < EVENT_THROTTLE_MS) return;
+    this.lastFetchStartedAt = now;
     this.checking.set(true);
     try {
-      const response = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+      const response = await fetch(`/version.json?t=${now}`, {
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache' },
+      });
       if (!response.ok) return;
+      const contentType = response.headers.get('content-type') ?? '';
+      if (contentType && !contentType.includes('json')) return;
       const value = (await response.json()) as RemoteVersion;
       this.remote.set(value);
       this.lastCheckedAt.set(new Date().toISOString());
-      if (value.buildId && value.buildId !== BUILD_INFO.buildId) {
-        this.updateRequired.set(true);
-        this.modalVisible.set(true);
+
+      const hasNewBuild = Boolean(value.buildId && value.buildId !== BUILD_INFO.buildId);
+      const hasNewVersion = Boolean(value.version && value.version !== BUILD_INFO.version);
+      if (hasNewBuild || hasNewVersion) {
+        this.requireUpdate();
       }
     } catch {
       /* Network error should never interrupt active workflows. */
@@ -67,11 +89,14 @@ export class VersionStore {
   requireUpdate(): void {
     this.updateRequired.set(true);
     this.modalVisible.set(true);
+    if (this.document.title && !this.document.title.startsWith('🔔')) {
+      this.document.title = `🔔 Yeni Sürüm · ${this.document.title}`;
+    }
   }
 
   openModal(): void {
     this.modalVisible.set(true);
-    void this.check();
+    void this.check(true);
   }
 
   closeModal(): void {

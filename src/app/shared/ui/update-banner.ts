@@ -132,7 +132,7 @@ import { VersionStore } from '../../core/version/version-store';
                 type="button"
                 class="odv-btn-soft"
                 [disabled]="version.checking()"
-                (click)="version.check()"
+                (click)="version.check(true)"
               >
                 <span
                   class="material-symbols-rounded !text-base"

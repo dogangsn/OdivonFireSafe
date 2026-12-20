@@ -1,9 +1,10 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
-import { email, FormField, form, min, required, submit } from '@angular/forms/signals';
+import { email, FormField, form, min, minLength, required, submit } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { apiErrorDetails } from '../../core/api/api-error';
 import { AuthStore } from '../../core/auth/auth-store';
 
 @Component({
@@ -132,11 +133,15 @@ export class OnboardingPage {
   });
   readonly setupForm = form(this.model, (p) => {
     required(p.legalName);
+    minLength(p.legalName, 2);
     required(p.primaryFacility);
+    minLength(p.primaryFacility, 2);
     required(p.country);
+    minLength(p.country, 2);
     required(p.timezone);
     min(p.employeeCount, 1);
     required(p.safetyManagerName);
+    minLength(p.safetyManagerName, 2);
     required(p.safetyManagerEmail);
     email(p.safetyManagerEmail);
   });
@@ -150,13 +155,32 @@ export class OnboardingPage {
       this.saving.set(true);
       this.error.set('');
       try {
+        const raw = this.model();
+        const payload: Record<string, unknown> = {
+          legalName: raw.legalName.trim(),
+          primaryFacility: raw.primaryFacility.trim(),
+          country: raw.country.trim(),
+          timezone: raw.timezone.trim(),
+          employeeCount: Number(raw.employeeCount),
+          safetyManagerName: raw.safetyManagerName.trim(),
+          safetyManagerEmail: raw.safetyManagerEmail.trim().toLowerCase(),
+        };
+        if (raw.taxNumber.trim()) payload['taxNumber'] = raw.taxNumber.trim();
+        if (raw.safetyManagerPhone.trim())
+          payload['safetyManagerPhone'] = raw.safetyManagerPhone.trim();
+        if (raw.authorityName.trim()) payload['authorityName'] = raw.authorityName.trim();
+
         await firstValueFrom(
-          this.http.post(`${environment.apiBaseUrl}/fire-safe/onboarding/complete`, this.model()),
+          this.http.post(`${environment.apiBaseUrl}/fire-safe/onboarding/complete`, payload),
         );
         await this.auth.refreshProfile();
         await this.router.navigateByUrl('/overview');
       } catch (e) {
-        this.error.set(e instanceof Error ? e.message : 'Kurulum tamamlanamadı.');
+        if (e instanceof HttpErrorResponse) {
+          this.error.set(apiErrorDetails(e, 'Kurulum tamamlanamadı.').message);
+        } else {
+          this.error.set(e instanceof Error ? e.message : 'Kurulum tamamlanamadı.');
+        }
       } finally {
         this.saving.set(false);
       }
